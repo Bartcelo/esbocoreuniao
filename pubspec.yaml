@@ -20,6 +20,7 @@ version: 3.0.0
 
 environment:
   sdk: ^3.9.2
+  flutter: ^3.41.9 
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -34,17 +35,21 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  flutter_quill: ^11.5.0
-  flutter_localization: ^0.3.3
+
+  flutter_localization: ^0.4.0
 
   sqflite: ^2.4.2
   path: ^1.9.1
   path_provider: ^2.1.5
   share_plus: ^12.0.1
   permission_handler: ^12.0.1
-  file_picker: ^10.3.10
+  file_picker: ^11.0.2
   package_info_plus: ^9.0.0
   sqflite_common_ffi: ^2.3.7+1
+  flutter_quill: ^11.5.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
   
 
  

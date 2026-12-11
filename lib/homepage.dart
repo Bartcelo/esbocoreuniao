@@ -1,11 +1,16 @@
+import 'dart:convert';
+
 import 'package:esbocoreuniao/componentes/sobre.dart';
 import 'package:esbocoreuniao/database_helper.dart';
 import 'package:esbocoreuniao/discurso_model.dart';
 import 'package:esbocoreuniao/discurso_repository.dart';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter_quill/flutter_quill.dart';
+import 'package:flutter_quill/quill_delta.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'dart:io' show Platform;
+import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -52,6 +57,27 @@ class _HomePageState extends State<HomePage> {
       _discursos = discursos;
       _carregando = false;
     });
+  }
+
+  String formatarData(String dataOriginal) {
+    try {
+      DateTime data = DateTime.parse(dataOriginal);
+      return DateFormat('dd/MM/yyyy HH:mm').format(data);
+    } catch (e) {
+      return dataOriginal;
+    }
+  }
+
+  String extractPlainTextFromQuillJson(String jsonString) {
+    try {
+      final deltaJson = jsonDecode(jsonString);
+      final delta = Delta.fromJson(deltaJson);
+      final document = Document.fromDelta(delta);
+      return document.toPlainText();
+    } catch (e) {
+      // Se não for JSON válido, retorna o texto original
+      return jsonString;
+    }
   }
 
   Future<void> _carregarApenasPublicos(String categoria) async {
@@ -132,12 +158,11 @@ class _HomePageState extends State<HomePage> {
                   if (!mounted) return;
                   try {
                     // Abre o seletor de arquivos
-                    FilePickerResult? result = await FilePicker.platform
-                        .pickFiles(
-                          type: FileType.custom,
-                          allowedExtensions: ['json'],
-                          dialogTitle: 'Selecione o arquivo de backup',
-                        );
+                    FilePickerResult? result = await FilePicker.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['json'],
+                      dialogTitle: 'Selecione o arquivo de backup',
+                    );
 
                     if (result != null) {
                       String filePath = result.files.single.path!;
@@ -292,6 +317,12 @@ class _HomePageState extends State<HomePage> {
                     ),
                     MenuItemButton(
                       onPressed: () {
+                        _carregarApenasPublicos('Tesouros');
+                      },
+                      child: const Text('Tesouros'),
+                    ),
+                    MenuItemButton(
+                      onPressed: () {
                         _carregarApenasPublicos('Campo');
                       },
                       child: const Text('Consideração Campo'),
@@ -374,6 +405,8 @@ class _HomePageState extends State<HomePage> {
                       ? const Color.fromARGB(255, 15, 54, 121)
                       : discurso.categoria == 'Outros'
                       ? const Color(0xFF4a6da7)
+                      : discurso.categoria == 'Tesouros'
+                      ? const Color.fromARGB(226, 110, 7, 170)
                       : const Color(0xFF25532D),
                   margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                   child: ListTile(
@@ -381,12 +414,30 @@ class _HomePageState extends State<HomePage> {
                       discurso.titulo,
                       style: TextStyle(color: Colors.white),
                     ),
-                    subtitle: Text(
-                      discurso.descricao.length > 50
-                          ? '${discurso.descricao.substring(0, 50)}...'
-                          : discurso.descricao,
-                      style: TextStyle(color: Colors.white),
+
+                    subtitle: Row(
+                      children: [
+                        Icon(Icons.refresh, color: Colors.white, size: 15.00),
+                        Text(
+                          formatarData(discurso.dataCriacao),
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ],
                     ),
+                    // subtitle: Text(
+                    //   extractPlainTextFromQuillJson(discurso.descricao).length >
+                    //           50
+                    //       ? '${extractPlainTextFromQuillJson(discurso.descricao).substring(0, 50)}...'
+                    //       : extractPlainTextFromQuillJson(discurso.descricao),
+                    //   style: const TextStyle(color: Colors.white),
+                    // ),
+
+                    // Text(
+                    //   discurso.descricao.length > 50
+                    //       ? '${discurso.descricao.substring(0, 50)}...'
+                    //       : discurso.descricao,
+                    //   style: TextStyle(color: Colors.white),
+                    // ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -441,8 +492,8 @@ class _HomePageState extends State<HomePage> {
               },
             ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () =>
-            Navigator.pushNamed(context, '/criardiscurso').then((resultado) {
+        onPressed: () => Navigator.pushNamed(context, '/criardiscursoEditor')
+            .then((resultado) {
               if (resultado == true) {
                 _carregarDiscursos();
               }

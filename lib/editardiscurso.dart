@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:esbocoreuniao/discurso_model.dart';
 import 'package:esbocoreuniao/discurso_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
+import 'package:flutter_quill/quill_delta.dart';
 
 class Editardiscurso extends StatefulWidget {
   const Editardiscurso({super.key});
@@ -12,13 +16,15 @@ class Editardiscurso extends StatefulWidget {
 class _EditardiscursoState extends State<Editardiscurso> {
   final TextEditingController _titulo = TextEditingController();
   final TextEditingController _discurso = TextEditingController();
+  QuillController _quillcontroller = QuillController.basic();
+
   bool _dadosCarregados = false;
 
   final DiscursoRepository _repository = DiscursoRepository();
   Discurso? _discursoed;
 
   final FocusNode _buttonFocusNode = FocusNode(debugLabel: 'Menu Button');
-  String _categoria = 'Outros';
+  String? _categoria = 'Outros';
 
   @override
   void didChangeDependencies() {
@@ -28,10 +34,34 @@ class _EditardiscursoState extends State<Editardiscurso> {
       final arguments = ModalRoute.of(context)?.settings.arguments;
       if (arguments != null && arguments is Discurso) {
         final discurso = arguments;
-        _titulo.text = discurso.titulo;
-        _discurso.text = discurso.descricao;
-        _discursoed = discurso;
-        _dadosCarregados = true;
+
+        setState(() {
+          _titulo.text = discurso.titulo;
+
+          // Converter o JSON para Document
+          try {
+            final deltaJson = jsonDecode(discurso.descricao);
+            final delta = Delta.fromJson(deltaJson);
+            final document = Document.fromDelta(delta);
+            _quillcontroller = QuillController(
+              document: document,
+              selection: const TextSelection.collapsed(offset: 0),
+            );
+          } catch (e) {
+            // Se não for JSON, criar com texto puro
+            final delta = Delta()..insert(discurso.descricao);
+            final document = Document.fromDelta(delta);
+            _quillcontroller = QuillController(
+              document: document,
+              selection: const TextSelection.collapsed(offset: 0),
+            );
+          }
+
+          _discurso.text = discurso.descricao;
+          _categoria = discurso.categoria;
+          _discursoed = discurso;
+          _dadosCarregados = true;
+        });
       } else {
         _discursoed = Discurso(
           titulo: "titulo",
@@ -46,10 +76,13 @@ class _EditardiscursoState extends State<Editardiscurso> {
   Future<void> _updatadiscurso() async {
     if (_discursoed == null) return;
 
+    final delta = _quillcontroller.document.toDelta();
+    final deltaJson = jsonEncode(delta.toJson());
+
     final discursoAtualizado = Discurso(
       id: _discursoed!.id,
       titulo: _titulo.text,
-      descricao: _discurso.text,
+      descricao: deltaJson,
       dataCriacao: DateTime.now().toString(),
       categoria: _categoria,
     );
@@ -105,7 +138,7 @@ class _EditardiscursoState extends State<Editardiscurso> {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text("Editar Discurso"),
         actions: [
-          Text(_categoria),
+          Text(_categoria!),
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: MenuAnchor(
@@ -116,6 +149,12 @@ class _EditardiscursoState extends State<Editardiscurso> {
                     _atualizarCategoria('Publico');
                   },
                   child: const Text('Discurso Publico'),
+                ),
+                MenuItemButton(
+                  onPressed: () {
+                    _atualizarCategoria('Tesouros');
+                  },
+                  child: const Text('Tesouros'),
                 ),
                 MenuItemButton(
                   onPressed: () {
@@ -166,23 +205,48 @@ class _EditardiscursoState extends State<Editardiscurso> {
                 ),
               ),
             ),
+            QuillSimpleToolbar(
+              controller: _quillcontroller,
+              config: const QuillSimpleToolbarConfig(),
+            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(10.0),
                 child: SingleChildScrollView(
-                  child: TextFormField(
-                    controller: _discurso,
-                    maxLines: null,
-                    minLines: 3,
-                    decoration: InputDecoration(
-                      hintText: 'Escreva aqui...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  child: Column(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Colors.grey.shade400,
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: QuillEditor.basic(
+                          controller: _quillcontroller,
+                          config: const QuillEditorConfig(
+                            placeholder: 'Digite seu discurso aqui...',
+                            scrollable: true,
+                          ),
+                        ),
                       ),
-                      filled: true,
-                      fillColor: const Color.fromARGB(255, 219, 218, 218),
-                    ),
+                    ],
                   ),
+
+                  //  TextFormField(
+                  //   controller: _discurso,
+                  //   maxLines: null,
+                  //   minLines: 3,
+                  //   decoration: InputDecoration(
+                  //     hintText: 'Escreva aqui...',
+                  //     border: OutlineInputBorder(
+                  //       borderRadius: BorderRadius.circular(8),
+                  //     ),
+                  //     filled: true,
+                  //     fillColor: const Color.fromARGB(255, 219, 218, 218),
+                  //   ),
+                  // ),
                 ),
               ),
             ),

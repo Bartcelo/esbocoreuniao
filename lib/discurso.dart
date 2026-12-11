@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:esbocoreuniao/discurso_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:flutter_quill/quill_delta.dart';
 
 class Discursos extends StatefulWidget {
   const Discursos({super.key});
@@ -102,10 +104,6 @@ class _DiscursosState extends State<Discursos> {
     );
   }
 
-
-
-  
-
   String _formatarTempo(int segundos) {
     int minutos = segundos ~/ 60;
     int segundosRestantes = segundos % 60;
@@ -125,6 +123,18 @@ class _DiscursosState extends State<Discursos> {
 
   @override
   Widget build(BuildContext context) {
+    // Converter o JSON de volta para Delta
+    final deltaJson = jsonDecode(_discurso.text);
+    final delta = Delta.fromJson(deltaJson);
+    final document = Document.fromDelta(delta);
+
+    // Criar controller somente leitura
+    final controller = QuillController(
+      document: document,
+      selection: const TextSelection.collapsed(offset: 0),
+      // readOnly: true, // Importante: apenas leitura
+    );
+
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 150,
@@ -214,7 +224,11 @@ class _DiscursosState extends State<Discursos> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(10.0),
-                child: SingleChildScrollView(
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade400, width: 1.5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Column(
                     children: [
                       Row(
@@ -234,20 +248,54 @@ class _DiscursosState extends State<Discursos> {
                           ),
                         ],
                       ),
-                      TextFormField(
-                        style: TextStyle(fontSize: _fonteTextform),
-                        readOnly: true,
-                        controller: _discurso,
-                        maxLines: null,
-                        minLines: 3,
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(
-                            // borderRadius: BorderRadius.circular(8),
+
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          child: QuillEditor.basic(
+                            controller: controller,
+                            config: QuillEditorConfig(
+                              expands: true,
+                              scrollable: true,
+                              checkBoxReadOnly: true,
+                              customStyles: DefaultStyles(
+                                paragraph: DefaultTextBlockStyle(
+                                  TextStyle(
+                                    fontSize: _fonteTextform,
+                                    color: Colors.black87,
+                                    height: 1.5,
+                                  ),
+                                  HorizontalSpacing(
+                                    0,
+                                    0,
+                                  ), // HorizontalSpacing (antes, depois)
+                                  VerticalSpacing(
+                                    0,
+                                    0,
+                                  ), // VerticalSpacing (antes, depois)
+                                  VerticalSpacing(0, 0), // boxDecoration
+                                  null, // prefix
+                                ),
+                              ),
+                            ),
                           ),
-                          // filled: true,
-                          // fillColor: const Color.fromARGB(255, 219, 218, 218),
                         ),
                       ),
+
+                      // TextFormField(
+                      //   style: TextStyle(fontSize: _fonteTextform),
+                      //   readOnly: true,
+                      //   controller: _discurso,
+                      //   maxLines: null,
+                      //   minLines: 3,
+                      //   decoration: InputDecoration(
+                      //     border: OutlineInputBorder(
+                      //       // borderRadius: BorderRadius.circular(8),
+                      //     ),
+                      //     // filled: true,
+                      //     // fillColor: const Color.fromARGB(255, 219, 218, 218),
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),

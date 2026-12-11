@@ -1,4 +1,5 @@
 {
-    "dart.flutterSdkPath": "C:\\Users\\bartc\\.puro\\envs\\vs2026-support\\flutter",
-    "dart.sdkPath": "C:\\Users\\bartc\\.puro\\envs\\vs2026-support\\flutter\\bin\\cache\\dart-sdk"
+    "dart.flutterSdkPath": "C:\\Users\\bartc\\.puro\\envs\\esbocoreuniao2\\flutter",
+    "dart.sdkPath": "C:\\Users\\bartc\\.puro\\envs\\esbocoreuniao2\\flutter\\bin\\cache\\dart-sdk",
+    "cmake.sourceDirectory": "C:/src/project/esbocoreuniao/windows"
 }
